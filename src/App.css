@@ -54,7 +54,10 @@
 }
 
 .field-label {
+  display: block;
+  min-height: 2.8em;
   font-size: 13px;
+  line-height: 1.4;
   color: var(--text);
 }
 
