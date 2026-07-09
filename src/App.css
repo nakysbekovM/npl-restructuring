@@ -4,15 +4,31 @@
   text-align: left;
 }
 
+.app-kicker {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 12px;
+}
+
 .app-header h1 {
-  font-size: 32px;
+  font-size: 30px;
   margin: 0 0 8px;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.6px;
 }
 
 .app-subtitle {
   color: var(--text);
   margin-bottom: 24px;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .app-main {
@@ -24,8 +40,8 @@
 /* ---- Input form ---- */
 
 .input-form {
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
   padding: 20px 24px;
   background: var(--card-bg);
 }
@@ -33,12 +49,16 @@
 .form-section + .form-section {
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
+  border-top: 0.5px solid var(--border);
 }
 
 .form-section h2 {
-  font-size: 18px;
-  margin-bottom: 12px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 14px;
 }
 
 .field-grid {
@@ -70,19 +90,29 @@
 .field select,
 .input-with-select select {
   font: inherit;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
   border: 1px solid var(--border);
-  background: var(--input-bg);
+  background: var(--input-bg-2);
   color: var(--text-h);
   box-sizing: border-box;
   width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.field input:hover,
+.field select:hover {
+  border-color: var(--border-strong);
 }
 
 .field input:focus,
 .field select:focus {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 1px;
+  outline: none;
+  border-color: var(--accent);
+  background: var(--input-bg);
+  box-shadow: 0 0 0 3px var(--accent-bg);
 }
 
 .field-error {
@@ -111,17 +141,22 @@
   gap: 8px;
 }
 
+.writeoff-slider .field-label strong {
+  color: var(--accent-text);
+}
+
 .writeoff-slider input[type='range'] {
   width: 100%;
   accent-color: var(--accent);
 }
 
 .validation-notice {
-  padding: 16px;
-  border-radius: 8px;
+  padding: 16px 18px;
+  border-radius: 12px;
   background: var(--warning-bg);
-  color: var(--warning);
-  border: 1px solid var(--warning);
+  color: var(--warning-text);
+  border: 0.5px solid var(--warning);
+  font-size: 14px;
 }
 
 /* ---- Result cards ---- */
@@ -133,23 +168,33 @@
 }
 
 .card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
   background: var(--card-bg);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--border-strong);
 }
 
 .card-label {
-  font-size: 13px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
   color: var(--text);
+  opacity: 0.75;
 }
 
 .card-value {
   font-size: 22px;
   font-weight: 600;
+  letter-spacing: -0.4px;
   color: var(--text-h);
 }
 
@@ -159,23 +204,25 @@
 }
 
 .card-highlight {
-  border-width: 2px;
+  border: 0.5px solid var(--border);
 }
 
 .card-positive {
-  border-color: var(--positive);
+  background: var(--positive-bg);
+  border-color: rgba(0, 128, 95, 0.25);
 }
 
 .card-positive .card-value {
-  color: var(--positive);
+  color: var(--positive-text);
 }
 
 .card-negative {
-  border-color: var(--negative);
+  background: var(--negative-bg);
+  border-color: rgba(192, 74, 61, 0.25);
 }
 
 .card-negative .card-value {
-  color: var(--negative);
+  color: var(--negative-text);
 }
 
 /* ---- DTI indicator ---- */
@@ -188,8 +235,8 @@
 }
 
 .dti-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -197,6 +244,7 @@
 .dti-value {
   font-size: 22px;
   font-weight: 600;
+  letter-spacing: -0.4px;
 }
 
 .dti-label {
@@ -208,21 +256,21 @@
   background: var(--positive);
 }
 .dti-ok .dti-value {
-  color: var(--positive);
+  color: var(--positive-text);
 }
 
 .dti-warning .dti-dot {
   background: var(--warning);
 }
 .dti-warning .dti-value {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .dti-danger .dti-dot {
   background: var(--negative);
 }
 .dti-danger .dti-value {
-  color: var(--negative);
+  color: var(--negative-text);
 }
 
 .dti-hidden .dti-label {
@@ -232,15 +280,19 @@
 /* ---- Chart ---- */
 
 .cashflow-chart {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px 20px;
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 22px;
   background: var(--card-bg);
 }
 
 .cashflow-chart h3 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* ---- Schedule tables ---- */
@@ -252,16 +304,20 @@
 }
 
 .schedule-table {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px 20px;
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 22px;
   background: var(--card-bg);
   overflow-x: auto;
 }
 
 .schedule-table h3 {
   margin: 0 0 12px;
-  font-size: 16px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .schedule-table table {
@@ -283,17 +339,20 @@
 }
 
 .schedule-table thead th {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 0.5px solid var(--border);
   color: var(--text);
   font-weight: 500;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
 }
 
 .schedule-table tbody tr:nth-child(odd) {
-  background: rgba(128, 128, 128, 0.05);
+  background: var(--input-bg-2);
 }
 
 .schedule-table tfoot td {
-  border-top: 2px solid var(--border);
+  border-top: 1px solid var(--border-strong);
   font-weight: 600;
   color: var(--text-h);
 }

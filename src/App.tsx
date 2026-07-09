@@ -19,6 +19,7 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
+        <span className="app-kicker">Collections / Risk</span>
         <h1>Сравнение сценариев реструктуризации NPL</h1>
         <p className="app-subtitle">
           Взыскание (сценарий А) против реструктуризации (сценарий Б) — NPV, IRR и DTI по одному займу.

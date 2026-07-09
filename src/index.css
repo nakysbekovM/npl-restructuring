@@ -1,34 +1,39 @@
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --text: #5f5e5a;
+  --text-h: #1a1a18;
+  --bg: #faf7ee;
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.15);
+  --code-bg: #f1ece0;
+  --accent: #00805f;
+  --accent-bg: rgba(0, 128, 95, 0.12);
+  --accent-border: rgba(0, 128, 95, 0.45);
+  --accent-text: #005a42;
+  --social-bg: rgba(241, 236, 224, 0.5);
+  --shadow: none;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, Consolas, monospace;
 
-  --card-bg: #f9f8fb;
-  --input-bg: #fff;
-  --positive: #1a8f4c;
-  --positive-bg: rgba(26, 143, 76, 0.1);
-  --negative: #c23b3b;
-  --negative-bg: rgba(194, 59, 59, 0.1);
-  --warning: #b8860b;
-  --warning-bg: rgba(184, 134, 11, 0.12);
+  --card-bg: #ffffff;
+  --input-bg: #ffffff;
+  --input-bg-2: #f1ece0;
+  --positive: #00805f;
+  --positive-bg: rgba(0, 128, 95, 0.12);
+  --positive-text: #005a42;
+  --negative: #c04a3d;
+  --negative-bg: rgba(192, 74, 61, 0.1);
+  --negative-text: #9a3226;
+  --warning: #faae17;
+  --warning-bg: rgba(250, 174, 23, 0.14);
+  --warning-text: #8a5800;
   --chart-grid: var(--border);
-  --chart-line-a: #c23b3b;
-  --chart-line-b: #1a8f4c;
+  --chart-line-a: #c04a3d;
+  --chart-line-b: #00805f;
 
   font: 16px/145% var(--sans);
-  letter-spacing: 0.18px;
+  letter-spacing: 0.1px;
   color-scheme: light dark;
   color: var(--text);
   background: var(--bg);
@@ -44,28 +49,33 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+    --text: #a7c9c0;
+    --text-h: #eaf5f1;
+    --bg: #0a3b33;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --code-bg: #072e28;
+    --accent: #2bc9a0;
+    --accent-bg: rgba(43, 201, 160, 0.2);
+    --accent-border: rgba(43, 201, 160, 0.5);
+    --accent-text: #7fe3c6;
+    --social-bg: rgba(7, 46, 40, 0.5);
+    --shadow: none;
 
-    --card-bg: #1c1d25;
-    --input-bg: #22232c;
-    --positive: #4ade80;
-    --positive-bg: rgba(74, 222, 128, 0.12);
-    --negative: #f87171;
-    --negative-bg: rgba(248, 113, 113, 0.12);
-    --warning: #fbbf24;
-    --warning-bg: rgba(251, 191, 36, 0.12);
-    --chart-line-a: #f87171;
-    --chart-line-b: #4ade80;
+    --card-bg: #0e4a40;
+    --input-bg: #0e4a40;
+    --input-bg-2: #072e28;
+    --positive: #2bc9a0;
+    --positive-bg: rgba(43, 201, 160, 0.18);
+    --positive-text: #7fe3c6;
+    --negative: #ff8a7a;
+    --negative-bg: rgba(255, 138, 122, 0.15);
+    --negative-text: #ffb3a8;
+    --warning: #ffc04a;
+    --warning-bg: rgba(255, 192, 74, 0.16);
+    --warning-text: #ffd787;
+    --chart-line-a: #ff8a7a;
+    --chart-line-b: #2bc9a0;
   }
 
   #social .button-icon {
@@ -90,26 +100,26 @@ body {
 h1,
 h2 {
   font-family: var(--heading);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-h);
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
+  font-size: 32px;
+  letter-spacing: -0.6px;
   margin: 32px 0;
   @media (max-width: 1024px) {
-    font-size: 36px;
+    font-size: 26px;
     margin: 20px 0;
   }
 }
 h2 {
-  font-size: 24px;
+  font-size: 18px;
   line-height: 118%;
-  letter-spacing: -0.24px;
+  letter-spacing: -0.2px;
   margin: 0 0 8px;
   @media (max-width: 1024px) {
-    font-size: 20px;
+    font-size: 16px;
   }
 }
 p {
