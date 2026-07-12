@@ -40,16 +40,46 @@
 /* ---- Input form ---- */
 
 .input-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+}
+
+.scenario-card {
   border: 0.5px solid var(--border);
   border-radius: 14px;
   padding: 20px 24px;
   background: var(--card-bg);
 }
 
-.form-section + .form-section {
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 0.5px solid var(--border);
+.scenario-card h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--accent-text);
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.scenario-card .field-grid + .checkbox-row--standalone {
+  margin-top: 16px;
+}
+
+.scenario-card .checkbox-row--standalone + .field-grid {
+  margin-top: 12px;
+}
+
+.form-section {
+  border: 0.5px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 24px;
+  background: var(--card-bg);
 }
 
 .form-section h2 {
@@ -86,7 +116,7 @@
   opacity: 0.7;
 }
 
-.field input,
+.field input:not([type='checkbox']),
 .field select,
 .input-with-select select {
   font: inherit;
@@ -102,12 +132,12 @@
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.field input:hover,
+.field input:not([type='checkbox']):hover,
 .field select:hover {
   border-color: var(--border-strong);
 }
 
-.field input:focus,
+.field input:not([type='checkbox']):focus,
 .field select:focus {
   outline: none;
   border-color: var(--accent);
@@ -118,6 +148,37 @@
 .field-error {
   font-size: 12px;
   color: var(--negative);
+}
+
+.field-hint {
+  font-size: 11px;
+  color: var(--text);
+  opacity: 0.65;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text);
+  margin-top: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-row input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.checkbox-row--standalone {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-h);
+  margin-top: 0;
 }
 
 .input-with-select {
@@ -132,22 +193,6 @@
 .input-with-select select {
   width: auto;
   flex-shrink: 0;
-}
-
-.writeoff-slider {
-  margin-top: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.writeoff-slider .field-label strong {
-  color: var(--accent-text);
-}
-
-.writeoff-slider input[type='range'] {
-  width: 100%;
-  accent-color: var(--accent);
 }
 
 .validation-notice {
@@ -275,24 +320,6 @@
 
 .dti-hidden .dti-label {
   font-size: 13px;
-}
-
-/* ---- Chart ---- */
-
-.cashflow-chart {
-  border: 0.5px solid var(--border);
-  border-radius: 14px;
-  padding: 18px 22px;
-  background: var(--card-bg);
-}
-
-.cashflow-chart h3 {
-  margin: 0 0 8px;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  font-weight: 600;
-  color: var(--text);
 }
 
 /* ---- Schedule tables ---- */

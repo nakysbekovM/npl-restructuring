@@ -2,43 +2,46 @@ import { annuityPayment, monthlyRate } from './annuity';
 import { buildAmortizationSchedule, type ScheduleRow } from './schedule';
 import { npv } from './npv';
 import { irr, annualizeMonthlyRate } from './irr';
-import { lookupRecoveryProbability } from './probabilityTable';
 import { calculateDTI, classifyDTI, type DTIStatus } from './dti';
-import { findBreakevenWriteoffPercent } from './breakeven';
+import { findBreakeven } from './breakeven';
 
 export interface CollectionCost {
   type: 'percent' | 'fixed';
   value: number; // percent of payment (0-100) or tenge/month
 }
 
-export interface LoanInputs {
+export interface ScenarioInputs {
   principal: number;
-  currentRate: number;
-  remainingTermMonths: number;
-  daysOverdue: number;
-  recoveryProbabilityPercent?: number;
-  writeoffPercent: number;
-  newRate: number;
-  newTermMonths: number;
-  newScheduleProbabilityPercent?: number;
+  rate: number; // annual %, ignored (treated as 0) when noInterest is true
+  noInterest: boolean;
+  termMonths: number;
+  writeoffAmount: number; // tenge, subtracted from principal before amortizing
+  collectionCost?: CollectionCost;
+}
+
+export interface ComparisonInputs {
+  scenarioA: ScenarioInputs;
+  scenarioB: ScenarioInputs;
   borrowerMonthlyIncome?: number;
   discountRate: number;
-  collectionCost?: CollectionCost;
   dtiThresholdPercent?: number;
 }
 
-export const DEFAULT_NEW_SCHEDULE_PROBABILITY_PERCENT = 90;
 export const DEFAULT_DTI_THRESHOLD_PERCENT = 50;
 export const DEFAULT_DISCOUNT_RATE_PERCENT = 20;
 
 export interface ScenarioResult {
-  principal: number;
+  effectivePrincipal: number;
   monthlyPayment: number;
-  successProbabilityPercent: number;
   schedule: ScheduleRow[];
   cashFlows: number[];
   npv: number;
   irrAnnualPercent: number | null;
+}
+
+export interface DTIResult {
+  percent: number | null;
+  status: DTIStatus | null;
 }
 
 export interface ComparisonResult {
@@ -46,43 +49,36 @@ export interface ComparisonResult {
   scenarioB: ScenarioResult;
   deltaNPV: number;
   deltaNPVPercentOfPrincipal: number;
-  dtiPercent: number | null;
-  dtiStatus: DTIStatus | null;
-  breakevenWriteoffPercent: number | null;
+  dtiA: DTIResult;
+  dtiB: DTIResult;
+  breakevenWriteoffAmountB: number | null;
 }
 
-function buildScenario(
-  principal: number,
-  annualRate: number,
-  termMonths: number,
-  successProbabilityPercent: number,
-  discountMonthlyRate: number,
-  collectionCost?: CollectionCost
-): ScenarioResult {
-  const schedule = buildAmortizationSchedule(principal, annualRate, termMonths);
-  const probability = successProbabilityPercent / 100;
+function buildScenario(inputs: ScenarioInputs, discountMonthlyRate: number): ScenarioResult {
+  const effectivePrincipal = Math.max(0, inputs.principal - inputs.writeoffAmount);
+  const rate = inputs.noInterest ? 0 : inputs.rate;
+  const schedule = buildAmortizationSchedule(effectivePrincipal, rate, inputs.termMonths);
 
   const cashFlows = schedule.map((row) => {
     let cost = 0;
-    if (collectionCost) {
+    if (inputs.collectionCost) {
       cost =
-        collectionCost.type === 'percent'
-          ? row.payment * (collectionCost.value / 100)
-          : collectionCost.value;
+        inputs.collectionCost.type === 'percent'
+          ? row.payment * (inputs.collectionCost.value / 100)
+          : inputs.collectionCost.value;
     }
-    return row.payment * probability - cost;
+    return row.payment - cost;
   });
 
   const npvValue = npv(cashFlows, discountMonthlyRate);
 
-  const irrCashFlows = [-principal, ...cashFlows];
+  const irrCashFlows = [-effectivePrincipal, ...cashFlows];
   const monthlyIrr = irr(irrCashFlows);
   const irrAnnualPercent = monthlyIrr === null ? null : annualizeMonthlyRate(monthlyIrr) * 100;
 
   return {
-    principal,
-    monthlyPayment: annuityPayment(principal, annualRate, termMonths),
-    successProbabilityPercent,
+    effectivePrincipal,
+    monthlyPayment: annuityPayment(effectivePrincipal, rate, inputs.termMonths),
     schedule,
     cashFlows,
     npv: npvValue,
@@ -90,61 +86,43 @@ function buildScenario(
   };
 }
 
-export function calculateComparison(inputs: LoanInputs): ComparisonResult {
+function dtiFor(
+  scenario: ScenarioResult,
+  borrowerMonthlyIncome: number | undefined,
+  dtiThresholdPercent: number | undefined
+): DTIResult {
+  if (!borrowerMonthlyIncome || borrowerMonthlyIncome <= 0) return { percent: null, status: null };
+  const percent = calculateDTI(scenario.monthlyPayment, borrowerMonthlyIncome);
+  const status = classifyDTI(percent, dtiThresholdPercent ?? DEFAULT_DTI_THRESHOLD_PERCENT);
+  return { percent, status };
+}
+
+export function calculateComparison(inputs: ComparisonInputs): ComparisonResult {
   const discountMonthlyRate = monthlyRate(inputs.discountRate);
-  const recoveryProbabilityUsed =
-    inputs.recoveryProbabilityPercent ?? lookupRecoveryProbability(inputs.daysOverdue);
-  const newScheduleProbabilityUsed =
-    inputs.newScheduleProbabilityPercent ?? DEFAULT_NEW_SCHEDULE_PROBABILITY_PERCENT;
 
-  const scenarioA = buildScenario(
-    inputs.principal,
-    inputs.currentRate,
-    inputs.remainingTermMonths,
-    recoveryProbabilityUsed,
-    discountMonthlyRate,
-    inputs.collectionCost
-  );
-
-  const principalB = inputs.principal * (1 - inputs.writeoffPercent / 100);
-  const scenarioB = buildScenario(
-    principalB,
-    inputs.newRate,
-    inputs.newTermMonths,
-    newScheduleProbabilityUsed,
-    discountMonthlyRate
-  );
+  const scenarioA = buildScenario(inputs.scenarioA, discountMonthlyRate);
+  const scenarioB = buildScenario(inputs.scenarioB, discountMonthlyRate);
 
   const deltaNPV = scenarioB.npv - scenarioA.npv;
-  const deltaNPVPercentOfPrincipal =
-    inputs.principal !== 0 ? (deltaNPV / inputs.principal) * 100 : 0;
+  const baseForPercent = inputs.scenarioA.principal || inputs.scenarioB.principal;
+  const deltaNPVPercentOfPrincipal = baseForPercent ? (deltaNPV / baseForPercent) * 100 : 0;
 
-  let dtiPercent: number | null = null;
-  let dtiStatus: DTIStatus | null = null;
-  if (inputs.borrowerMonthlyIncome && inputs.borrowerMonthlyIncome > 0) {
-    dtiPercent = calculateDTI(scenarioB.monthlyPayment, inputs.borrowerMonthlyIncome);
-    dtiStatus = classifyDTI(dtiPercent, inputs.dtiThresholdPercent ?? DEFAULT_DTI_THRESHOLD_PERCENT);
-  }
+  const dtiA = dtiFor(scenarioA, inputs.borrowerMonthlyIncome, inputs.dtiThresholdPercent);
+  const dtiB = dtiFor(scenarioB, inputs.borrowerMonthlyIncome, inputs.dtiThresholdPercent);
 
-  const breakevenWriteoffPercent = findBreakevenWriteoffPercent((writeoffPercent) => {
-    const p = inputs.principal * (1 - writeoffPercent / 100);
-    const scenario = buildScenario(
-      p,
-      inputs.newRate,
-      inputs.newTermMonths,
-      newScheduleProbabilityUsed,
-      discountMonthlyRate
-    );
-    return scenario.npv - scenarioA.npv;
-  });
+  const breakevenWriteoffAmountB = findBreakeven(
+    (amount) => buildScenario({ ...inputs.scenarioB, writeoffAmount: amount }, discountMonthlyRate).npv - scenarioA.npv,
+    0,
+    inputs.scenarioB.principal
+  );
 
   return {
     scenarioA,
     scenarioB,
     deltaNPV,
     deltaNPVPercentOfPrincipal,
-    dtiPercent,
-    dtiStatus,
-    breakevenWriteoffPercent,
+    dtiA,
+    dtiB,
+    breakevenWriteoffAmountB,
   };
 }

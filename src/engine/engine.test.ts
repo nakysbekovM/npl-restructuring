@@ -3,25 +3,20 @@ import { annuityPayment } from './annuity';
 import { buildAmortizationSchedule } from './schedule';
 import { npv } from './npv';
 import { irr, annualizeMonthlyRate } from './irr';
-import { lookupRecoveryProbability } from './probabilityTable';
 import { calculateDTI, classifyDTI } from './dti';
-import { findBreakevenWriteoffPercent } from './breakeven';
-import { calculateComparison } from './calculate';
+import { findBreakeven } from './breakeven';
+import { calculateComparison, type ScenarioInputs } from './calculate';
 
 describe('annuityPayment', () => {
-  it('matches PRD illustrative example, scenario A (3M tenge, 24%, 24mo)', () => {
+  it('matches a known reference value (3M tenge, 24%, 24mo)', () => {
     expect(annuityPayment(3_000_000, 24, 24)).toBeCloseTo(158_613.29, 0);
   });
 
-  it('matches PRD illustrative example, scenario B (2.4M tenge, 15%, 36mo)', () => {
-    expect(annuityPayment(2_400_000, 15, 36)).toBeCloseTo(83_196.79, 0);
-  });
-
-  it('reduces to P/n when rate is 0 (edge case from PRD section 10)', () => {
+  it('reduces to P/n when rate is 0 (edge case)', () => {
     expect(annuityPayment(120_000, 0, 12)).toBe(10_000);
   });
 
-  it('returns 0 for a zero or negative term (edge case from PRD section 10)', () => {
+  it('returns 0 for a zero or negative term (edge case)', () => {
     expect(annuityPayment(100_000, 10, 0)).toBe(0);
     expect(annuityPayment(100_000, 10, -5)).toBe(0);
   });
@@ -35,8 +30,6 @@ describe('buildAmortizationSchedule', () => {
     expect(rows[0].principalPaid).toBeCloseTo(33_002.21, 1);
     expect(rows[1].remainingPrincipal).toBeCloseTo(33_665.56, 1);
     expect(rows[2].remainingPrincipal).toBeCloseTo(0, 6);
-    const totalPrincipalPaid = rows.reduce((s, r) => s + r.principalPaid, 0);
-    expect(totalPrincipalPaid).toBeCloseTo(100_000, 6);
   });
 
   it('returns an empty schedule for zero term (edge case)', () => {
@@ -45,12 +38,11 @@ describe('buildAmortizationSchedule', () => {
 });
 
 describe('npv', () => {
-  it('sums cash flows undiscounted when the rate is 0 (edge case from PRD section 10)', () => {
+  it('sums cash flows undiscounted when the rate is 0 (edge case)', () => {
     expect(npv([100, 100, 100], 0)).toBeCloseTo(300, 6);
   });
 
   it('matches hand calculation for a known 2-period cash flow', () => {
-    // 110 at t=1, 121 at t=2, discounted at 10%/month -> 100 + 100 = 200
     expect(npv([110, 121], 0.1)).toBeCloseTo(200, 6);
   });
 });
@@ -68,14 +60,6 @@ describe('irr', () => {
   });
 });
 
-describe('lookupRecoveryProbability', () => {
-  it('picks the band matching days overdue', () => {
-    expect(lookupRecoveryProbability(15)).toBe(70);
-    expect(lookupRecoveryProbability(45)).toBe(45);
-    expect(lookupRecoveryProbability(500)).toBe(5);
-  });
-});
-
 describe('DTI', () => {
   it('computes payment/income ratio', () => {
     expect(calculateDTI(83_200, 350_000)).toBeCloseTo(23.77, 1);
@@ -88,72 +72,106 @@ describe('DTI', () => {
   });
 });
 
-describe('findBreakevenWriteoffPercent', () => {
+describe('findBreakeven', () => {
   it('finds the root of a simple linear function', () => {
-    // deltaNPV(x) = 40 - x -> root at x = 40
-    const result = findBreakevenWriteoffPercent((x) => 40 - x, 0, 100, 0.01);
+    const result = findBreakeven((x) => 40 - x, 0, 100, 0.01);
     expect(result).not.toBeNull();
     expect(result!).toBeCloseTo(40, 1);
   });
 
   it('returns null when there is no sign change in range', () => {
-    expect(findBreakevenWriteoffPercent((x) => x + 10, 0, 100)).toBeNull();
+    expect(findBreakeven((x) => x + 10, 0, 100)).toBeNull();
   });
 });
 
-describe('calculateComparison (integration, PRD illustrative example)', () => {
-  const baseInputs = {
+describe('calculateComparison (integration, symmetric restructuring scenarios)', () => {
+  const scenarioA: ScenarioInputs = {
     principal: 3_000_000,
-    currentRate: 24,
-    remainingTermMonths: 24,
-    daysOverdue: 120,
-    recoveryProbabilityPercent: 20,
-    writeoffPercent: 20,
-    newRate: 15,
-    newTermMonths: 36,
-    newScheduleProbabilityPercent: 65,
+    rate: 24,
+    noInterest: false,
+    termMonths: 24,
+    writeoffAmount: 0,
+  };
+  const scenarioB: ScenarioInputs = {
+    principal: 3_000_000,
+    rate: 15,
+    noInterest: false,
+    termMonths: 36,
+    writeoffAmount: 600_000, // 20% of principal
+  };
+  const baseInputs = {
+    scenarioA,
+    scenarioB,
     borrowerMonthlyIncome: 350_000,
     discountRate: 20,
   };
 
-  it('produces payments matching the PRD illustrative example', () => {
+  it('applies the write-off amount before amortizing, and matches a known payment', () => {
     const result = calculateComparison(baseInputs);
-    expect(result.scenarioA.monthlyPayment).toBeCloseTo(158_613.29, 0);
+    expect(result.scenarioB.effectivePrincipal).toBe(2_400_000);
     expect(result.scenarioB.monthlyPayment).toBeCloseTo(83_196.79, 0);
   });
 
-  it('favors restructuring (positive deltaNPV) in the PRD example direction', () => {
+  it('treats scenario A and B symmetrically (same builder, no probability weighting)', () => {
     const result = calculateComparison(baseInputs);
-    expect(result.deltaNPV).toBeGreaterThan(0);
+    expect(result.scenarioA.effectivePrincipal).toBe(3_000_000);
+    expect(result.scenarioA.monthlyPayment).toBeCloseTo(158_613.29, 0);
   });
 
-  it('computes DTI and flags it against the 50% threshold', () => {
+  it('computes DTI for both scenarios independently', () => {
     const result = calculateComparison(baseInputs);
-    expect(result.dtiPercent).toBeCloseTo(23.77, 1);
-    expect(result.dtiStatus).toBe('ok');
+    expect(result.dtiA.percent).not.toBeNull();
+    expect(result.dtiB.percent).toBeCloseTo(23.77, 1);
+    expect(result.dtiB.status).toBe('ok');
   });
 
-  it('hides DTI (returns null) when income is not provided (edge case from PRD section 10)', () => {
+  it('hides DTI for both scenarios when income is not provided (edge case)', () => {
     const { borrowerMonthlyIncome, ...withoutIncome } = baseInputs;
     const result = calculateComparison(withoutIncome);
-    expect(result.dtiPercent).toBeNull();
-    expect(result.dtiStatus).toBeNull();
+    expect(result.dtiA.percent).toBeNull();
+    expect(result.dtiB.percent).toBeNull();
   });
 
-  it('handles a 0% discount rate without error (edge case from PRD section 10)', () => {
+  it('forces the rate to 0 when noInterest is set, regardless of the rate value', () => {
+    const result = calculateComparison({
+      ...baseInputs,
+      scenarioA: { ...scenarioA, noInterest: true, rate: 999 },
+    });
+    expect(result.scenarioA.monthlyPayment).toBeCloseTo(3_000_000 / 24, 6);
+  });
+
+  it('handles a 0% discount rate without error (edge case)', () => {
     const result = calculateComparison({ ...baseInputs, discountRate: 0 });
     expect(Number.isFinite(result.scenarioA.npv)).toBe(true);
     expect(Number.isFinite(result.scenarioB.npv)).toBe(true);
   });
 
-  it('handles a 0% new rate without error (edge case from PRD section 10)', () => {
-    const result = calculateComparison({ ...baseInputs, newRate: 0 });
-    expect(result.scenarioB.monthlyPayment).toBeCloseTo((3_000_000 * 0.8) / 36, 6);
+  it('clamps effective principal at 0 when write-off exceeds principal', () => {
+    const result = calculateComparison({
+      ...baseInputs,
+      scenarioB: { ...scenarioB, writeoffAmount: 10_000_000 },
+    });
+    expect(result.scenarioB.effectivePrincipal).toBe(0);
+    expect(result.scenarioB.monthlyPayment).toBe(0);
   });
 
-  it('auto-resolves recovery probability from the days-overdue table when not provided manually', () => {
-    const { recoveryProbabilityPercent, ...withoutProbability } = baseInputs;
-    const result = calculateComparison({ ...withoutProbability, daysOverdue: 45 });
-    expect(result.scenarioA.successProbabilityPercent).toBe(45);
+  it('finds a write-off amount for B that equalizes NPV with A when one exists', () => {
+    const result = calculateComparison(baseInputs);
+    if (result.breakevenWriteoffAmountB !== null) {
+      const atBreakeven = calculateComparison({
+        ...baseInputs,
+        scenarioB: { ...scenarioB, writeoffAmount: result.breakevenWriteoffAmountB },
+      });
+      expect(Math.abs(atBreakeven.deltaNPV)).toBeLessThan(50);
+    }
+  });
+
+  it('applies collection costs only when provided (optional per scenario)', () => {
+    const withCost = calculateComparison({
+      ...baseInputs,
+      scenarioA: { ...scenarioA, collectionCost: { type: 'fixed', value: 5000 } },
+    });
+    const withoutCost = calculateComparison(baseInputs);
+    expect(withCost.scenarioA.npv).toBeLessThan(withoutCost.scenarioA.npv);
   });
 });

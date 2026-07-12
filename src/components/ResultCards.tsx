@@ -12,11 +12,11 @@ export function ResultCards({ result }: ResultCardsProps) {
   return (
     <div className="result-cards">
       <div className="card">
-        <span className="card-label">NPV, сценарий А (взыскание)</span>
+        <span className="card-label">NPV, сценарий А</span>
         <span className="card-value">{formatTenge(result.scenarioA.npv)}</span>
       </div>
       <div className="card">
-        <span className="card-label">NPV, сценарий Б (реструктуризация)</span>
+        <span className="card-label">NPV, сценарий Б</span>
         <span className="card-value">{formatTenge(result.scenarioB.npv)}</span>
       </div>
       <div className={`card card-highlight ${deltaPositive ? 'card-positive' : 'card-negative'}`}>
@@ -33,13 +33,17 @@ export function ResultCards({ result }: ResultCardsProps) {
         <span className="card-value">{formatPercent(result.scenarioB.irrAnnualPercent)}</span>
       </div>
       <div className="card">
-        <span className="card-label">DTI после реструктуризации</span>
-        <DTIIndicator dtiPercent={result.dtiPercent} dtiStatus={result.dtiStatus} />
+        <span className="card-label">DTI, сценарий А</span>
+        <DTIIndicator dtiPercent={result.dtiA.percent} dtiStatus={result.dtiA.status} />
       </div>
       <div className="card">
-        <span className="card-label">Точка безубыточности по списанию</span>
+        <span className="card-label">DTI, сценарий Б</span>
+        <DTIIndicator dtiPercent={result.dtiB.percent} dtiStatus={result.dtiB.status} />
+      </div>
+      <div className="card">
+        <span className="card-label">Списание в Б для равенства NPV с А</span>
         <span className="card-value">
-          {result.breakevenWriteoffPercent === null ? 'не найдена в диапазоне 0–100%' : formatPercent(result.breakevenWriteoffPercent)}
+          {result.breakevenWriteoffAmountB === null ? 'не найдено в диапазоне' : formatTenge(result.breakevenWriteoffAmountB)}
         </span>
       </div>
     </div>

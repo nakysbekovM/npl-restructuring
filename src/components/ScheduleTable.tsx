@@ -68,8 +68,8 @@ interface ScheduleTableProps {
 export function ScheduleTable({ scheduleA, scheduleB }: ScheduleTableProps) {
   return (
     <div className="schedule-table-pair">
-      <SingleScheduleTable title="Старый график (сценарий А)" schedule={scheduleA} />
-      <SingleScheduleTable title="Новый график (сценарий Б)" schedule={scheduleB} />
+      <SingleScheduleTable title="График платежей, сценарий А" schedule={scheduleA} />
+      <SingleScheduleTable title="График платежей, сценарий Б" schedule={scheduleB} />
     </div>
   );
 }
